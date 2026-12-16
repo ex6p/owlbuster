@@ -2,54 +2,95 @@
   <img src="https://github.com/user-attachments/assets/f522aea5-bddb-4079-8379-e565380ab492" alt="owlbuster" width="400"/>
 </p>
 
-# owlbuster
+<h1 align="center">owlbuster</h1>
 
-Fast directory/DNS/vhost fuzzer in Rust — gobuster compatible with owl-style output.
+<p align="center">
+  <strong>Fast directory/DNS/vhost fuzzer in Rust</strong> — gobuster compatible with owl-style output
+</p>
 
-## Features
+<p align="center">
+  <a href="https://github.com/ex6p/owlbuster/releases"><img src="https://img.shields.io/github/v/release/ex6p/owlbuster?style=flat-square&label=release" alt="Release"></a>
+  <a href="https://github.com/ex6p/owlbuster/actions"><img src="https://img.shields.io/github/actions/workflow/status/ex6p/owlbuster/rust.yml?style=flat-square" alt="Build"></a>
+  <a href="https://github.com/ex6p/owlbuster/blob/master/LICENSE"><img src="https://img.shields.io/github/license/ex6p/owlbuster?style=flat-square" alt="License"></a>
+  <a href="https://rust-lang.org"><img src="https://img.shields.io/badge/rust-1.75+-orange?style=flat-square&logo=rust" alt="Rust"></a>
+</p>
 
-- **4 modes**: `dir` (HTTP), `dns` (subdomains), `vhost` (Host header), `fuzz` (FUZZ marker)
-- **No auto-redirects** — shows `Location` header as ` -> <url>`
-- **Real scanned counter** — tracks actual HTTP requests via atomic counter
-- **Colorized output** — status codes (green/yellow/red/magenta), URLs (blue), redirects (cyan)
-- **Clean URLs** — strips `:443`/`:80`
-- **Progress bar** — on stderr, shows `scanned | found | errors`
-- **Auto-update** — checks GitHub releases on every run, installs with `--up`
-- **Formats**: txt (owl), JSON, CSV
+---
 
-## Installation
+## ✨ Features
+
+| Feature | Description |
+|---------|-------------|
+| **4 Modes** | `dir` (HTTP), `dns` (subdomains), `vhost` (Host header), `fuzz` (FUZZ marker) |
+| **No auto-redirects** | Shows `Location` header as ` -> <url>` — you decide what to follow |
+| **Real scanned counter** | Atomic counter tracks actual HTTP requests sent |
+| **Colorized output** | Status codes (🟢 2xx, 🟡 3xx, 🔴 4xx, 🟣 5xx), URLs (🔵), redirects (🔵) |
+| **Clean URLs** | Strips default ports (`:443`/` :80`) automatically |
+| **Progress bar** | On stderr — shows `scanned \| found \| errors` in real-time |
+| **Auto-update** | Checks GitHub releases on every run, installs with `--up` |
+| **Multiple formats** | txt (owl), JSON, CSV |
+
+---
+
+## 🚀 Installation
+
+### From Source
 
 ```bash
-# From source
 git clone https://github.com/ex6p/owlbuster
 cd owlbuster
 cargo build --release
 cp target/release/owlbuster ~/.cargo/bin/
-
-# Or download release binary from GitHub
 ```
 
-## Usage
+### Pre-built Binaries
+
+Download from [GitHub Releases](https://github.com/ex6p/owlbuster/releases) — Linux x86_64, macOS, Windows.
+
+> [!TIP]
+> Add `~/.cargo/bin` to your PATH if not already:
+> ```bash
+> export PATH="$HOME/.cargo/bin:$PATH"
+> ```
+
+---
+
+## 📖 Usage
+
+### Directory Enumeration
 
 ```bash
-# Directory enumeration
 owlbuster dir -u https://target.com -w wordlist.txt -t 50 -s 200,301,403
-
-# Subdomain enumeration
-owlbuster dns -d example.com -w subdomains.txt -t 100 -Q all
-
-# Virtual host enumeration
-owlbuster vhost -u https://target.com -w subdomains.txt -t 50
-
-# Fuzzing (replace FUZZ marker)
-owlbuster fuzz -u https://target.com/FUZZ -w wordlist.txt -t 50
-
-# Auto-update
-owlbuster update --check
-owlbuster update --install
 ```
 
-## Output Example
+### Subdomain Enumeration
+
+```bash
+owlbuster dns -d example.com -w subdomains.txt -t 100 -Q all
+```
+
+### Virtual Host Enumeration
+
+```bash
+owlbuster vhost -u https://target.com -w subdomains.txt -t 50
+```
+
+### Fuzzing (FUZZ Marker Replacement)
+
+```bash
+owlbuster fuzz -u https://target.com/FUZZ -w wordlist.txt -t 50
+```
+
+### Auto-Update
+
+```bash
+owlbuster update --check      # Check only
+owlbuster update --install    # Install if available
+```
+
+---
+
+## 🎨 Output Example
 
 ```
     ,_,
@@ -71,45 +112,119 @@ starting owlbuster 1.0...
 found: 3  scanned: 4754  time: 12.3s  errors: 0
 ```
 
-## Flags
+---
 
-| Flag | Description |
-|------|-------------|
-| `-u, --url` | Target URL (required) |
-| `-w, --wordlist` | Wordlist file (required) |
-| `-t, --threads` | Threads (default: 50) |
-| `-s, --status-codes` | Status codes to show (default: 200,204,301,302,307,403) |
-| `--blacklist` | Status codes to hide |
-| `-e, --extensions` | Extensions (php,html,txt) — dir only |
-| `--fuzz-marker` | Marker to replace — fuzz only |
-| `-Q` | DNS query type: a, aaaa, cname, all |
-| `-f, --format` | Output: txt, json, csv |
-| `-o, --output` | Output file |
-| `-v, --verbose` | Show all results |
-| `-q, --quiet` | Only show found |
-| `-i, --insecure` | Skip TLS verify |
-| `--timeout` | Request timeout (default: 10s) |
-| `--up` | Check and install update |
+## 🎯 Flags Reference
 
-## Update
+### Global Flags
 
-```bash
-# Check only
-owlbuster update --check
+| Flag | Short | Description | Default |
+|------|-------|-------------|---------|
+| `--url` | `-u` | Target URL (required) | — |
+| `--wordlist` | `-w` | Wordlist file (required) | — |
+| `--threads` | `-t` | Concurrent threads | `50` (`100` for DNS) |
+| `--status-codes` | `-s` | Status codes to show | `200,204,301,302,307,403` |
+| `--blacklist` | | Status codes to hide | — |
+| `--format` | `-f` | Output format: `txt`, `json`, `csv` | `txt` |
+| `--output` | `-o` | Output file | stdout |
+| `--verbose` | `-v` | Show all responses (including filtered) | false |
+| `--quiet` | `-q` | Only show found results | false |
+| `--insecure` | `-i` | Skip TLS certificate verification | false |
+| `--timeout` | | Request timeout | `10s` |
+| `--update` | `--up` | Check and install update | false |
 
-# Install if available
-owlbuster update --install
+### Mode-Specific Flags
 
-# Auto-check runs on every command — shows warning if outdated
-```
+| Mode | Flag | Description |
+|------|------|-------------|
+| `dir` | `-e, --extensions` | Extensions to append (e.g. `php,html,txt`) |
+| `dir` | `-x, --exclude-ext` | Extensions to exclude |
+| `dns` | `-Q, --query-type` | Query type: `a`, `aaaa`, `cname`, `all` |
+| `dns` | `--wildcard` | Custom wildcard IP to filter |
+| `vhost` | `--header` | Custom Host header value |
+| `fuzz` | `-m, --fuzz-marker` | Marker to replace (default: `FUZZ`) |
 
-## Build
+---
+
+## 💡 Pro Tips
+
+> [!TIP]
+> **Use `--blacklist` instead of `--status-codes`** when you want to see everything *except* certain codes (e.g., hide 404/400):
+> ```bash
+> owlbuster dir -u https://target.com -w wordlist.txt --blacklist 404,400
+> ```
+
+> [!TIP]
+> **Combine extensions with dir mode** for comprehensive coverage:
+> ```bash
+> owlbuster dir -u https://target.com -w wordlist.txt -e php,html,txt,js,json,xml
+> ```
+
+> [!TIP]
+> **Use JSON output for automation**:
+> ```bash
+> owlbuster dir -u https://target.com -w wordlist.txt -f json -o results.json
+> jq '.results[] | select(.status == 200)' results.json
+> ```
+
+> [!TIP]
+> **DNS mode: use `-Q all` for maximum coverage** — queries A, AAAA, and CNAME in parallel:
+> ```bash
+> owlbuster dns -d example.com -w subdomains.txt -Q all -t 100
+> ```
+
+> [!TIP]
+> **Vhost mode: filter by response size** to ignore default pages:
+> ```bash
+> owlbuster vhost -u https://target.com -w subdomains.txt --blacklist 404 --size 1234
+> ```
+
+---
+
+## ⚠️ Important Notes
+
+> [!WARNING]
+> **No auto-redirects by design** — owlbuster shows the `Location` header but doesn't follow it. This prevents infinite loops and lets you analyze redirect chains manually.
+
+> [!WARNING]
+> **Rate limiting** — high thread counts (`-t 100+`) may trigger WAFs or get you blocked. Start conservative (`-t 20-30`) and increase gradually.
+
+> [!WARNING]
+> **TLS verification** — `--insecure` / `-i` disables certificate validation. Only use against targets you own or have explicit permission to test.
+
+> [!NOTE]
+> **Auto-update runs on every command** — a one-line warning appears if a newer version exists. Use `--up` to install immediately.
+
+> [!NOTE]
+> **HTTP/1.1 only** — forces HTTP/1.1 (`http1_only()`) for nginx compatibility. HTTP/2 is not supported.
+
+> [!NOTE]
+> **Progress bar on stderr** — pipe stdout to a file while keeping progress visible:
+> ```bash
+> owlbuster dir -u https://target.com -w wordlist.txt -o results.txt 2>&1 | tee progress.log
+> ```
+
+---
+
+## 🔧 Build from Source
 
 ```bash
 cargo build --release
-# Binary at target/release/owlbuster (~5MB)
+# Binary at target/release/owlbuster (~5MB static)
 ```
 
-## License
+### Requirements
+- Rust 1.75+
+- `cargo` (included with Rust)
 
-MIT
+---
+
+## 📄 License
+
+MIT License — see [LICENSE](LICENSE) for details.
+
+---
+
+<p align="center">
+  Made with 🦉 by <a href="https://github.com/ex6p">ex6p</a>
+</p>
