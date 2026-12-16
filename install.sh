@@ -1,5 +1,6 @@
 #!/bin/bash
-# install.sh — auto-install owlbuster
+# install.sh — auto-install owlbuster ....
+
 # curl -fsSL https://raw.githubusercontent.com/ex6p/owlbuster/master/install.sh | bash
 
 set -euo pipefail
