@@ -2,8 +2,6 @@
   <img src="https://github.com/user-attachments/assets/f522aea5-bddb-4079-8379-e565380ab492" alt="owlbuster" width="400"/>
 </p>
 
-<h1 align="center">owlbuster</h1>
-
 <p align="center">
   <strong>Fast directory/DNS/vhost fuzzer in Rust</strong> — gobuster compatible with owl-style output
 </p>
