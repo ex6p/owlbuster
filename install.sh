@@ -1,5 +1,5 @@
 #!/bin/bash
-# install.sh — автоустановка owlbuster
+# install.sh — auto-install owlbuster
 # curl -fsSL https://raw.githubusercontent.com/ex6p/owlbuster/master/install.sh | bash
 
 set -euo pipefail
@@ -43,11 +43,11 @@ has_cmd() { command -v "$1" >/dev/null 2>&1; }
 
 install_rust() {
     if has_cmd rustc && has_cmd cargo; then
-        log "Rust уже установлен: $(rustc --version)"
+        log "Rust already installed: $(rustc --version)"
         return
     fi
 
-    log "Установка Rust..."
+    log "Installing Rust..."
 
     if has_cmd apt-get; then
         sudo apt-get update && sudo apt-get install -y curl build-essential
@@ -71,16 +71,16 @@ install_rust() {
     elif has_cmd winget; then
         winget install --id Rustlang.Rust -e
     else
-        err "Не найден пакетный менеджер. Установите Rust вручную: https://rustup.rs"
+        err "No package manager found. Install Rust manually: https://rustup.rs"
     fi
 
     # shellcheck source=/dev/null
     source "${HOME}/.cargo/env"
-    log "Rust установлен: $(rustc --version)"
+    log "Rust installed: $(rustc --version)"
 }
 
 build_binary() {
-    log "Сборка ${BINARY_NAME}..."
+    log "Building ${BINARY_NAME}..."
 
     local tmpdir=$(mktemp -d)
     trap "rm -rf ${tmpdir}" EXIT
@@ -146,14 +146,14 @@ ensure_path() {
 
     if [[ -f "${shell_rc}" ]]; then
         grep -q '${HOME}/.cargo/bin' "${shell_rc}" || echo 'export PATH="$HOME/.cargo/bin:$PATH"' >> "${shell_rc}"
-        log "Добавлен PATH в ${shell_rc}"
+        log "Added PATH to ${shell_rc}"
     fi
 
     export PATH="${INSTALL_DIR}:${PATH}"
 }
 
 main() {
-    log "Установка ${BINARY_NAME}..."
+    log "Installing ${BINARY_NAME}..."
 
     mkdir -p "${INSTALL_DIR}"
     install_rust
@@ -166,8 +166,8 @@ main() {
 
     chmod +x "${INSTALL_DIR}/${BINARY_NAME}"
 
-    log "Готово! Запустите: ${BINARY_NAME} --help"
-    log "Если команда не найдена — перезапустите терминал или: source ~/.cargo/env"
+    log "Done! Run: ${BINARY_NAME} --help"
+    log "If command not found — restart terminal or: source ~/.cargo/env"
 }
 
 main "$@"
