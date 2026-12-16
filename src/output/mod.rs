@@ -138,7 +138,7 @@ impl OutputWriter {
         }
         
         let pb = ProgressBar::with_draw_target(
-            self.wordlist_size as u64,
+            Some(self.wordlist_size as u64),
             indicatif::ProgressDrawTarget::stderr_with_hz(10)
         );
         pb.set_style(ProgressStyle::default_bar()

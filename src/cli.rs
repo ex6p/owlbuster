@@ -36,6 +36,18 @@ pub enum Mode {
 
     /// General fuzzing (replace FUZZ marker)
     Fuzz(FuzzArgs),
+
+    /// Check for updates and optionally install
+    Update(UpdateArgs),
+}
+
+#[derive(Parser, Debug)]
+pub struct UpdateArgs {
+    #[arg(long, help = "Install update if available")]
+    pub install: bool,
+
+    #[arg(long, help = "Check for updates only (don't install)")]
+    pub check: bool,
 }
 
 #[derive(Parser, Debug)]
