@@ -15,41 +15,41 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # --- Linux (x86_64) ---
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
             artifact: owlbuster
             rename: owlbuster-x86_64-linux
+            use_cross: false
           - os: ubuntu-latest
             target: x86_64-unknown-linux-musl
             artifact: owlbuster
             rename: owlbuster-x86_64-linux-musl
-            
-          # --- Linux (ARM64) <-- ДОБАВЛЕНО ---
+            use_cross: false
           - os: ubuntu-latest
             target: aarch64-unknown-linux-gnu
             artifact: owlbuster
             rename: owlbuster-aarch64-linux
+            use_cross: true
           - os: ubuntu-latest
             target: aarch64-unknown-linux-musl
             artifact: owlbuster
             rename: owlbuster-aarch64-linux-musl
-
-          # --- macOS ---
+            use_cross: true
           - os: macos-latest
             target: x86_64-apple-darwin
             artifact: owlbuster
             rename: owlbuster-x86_64-macos
+            use_cross: false
           - os: macos-latest
             target: aarch64-apple-darwin
             artifact: owlbuster
             rename: owlbuster-aarch64-macos
-
-          # --- Windows ---
+            use_cross: false
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             artifact: owlbuster.exe
             rename: owlbuster-x86_64-windows.exe
+            use_cross: false
 
     steps:
       - uses: actions/checkout@v4
@@ -64,27 +64,35 @@ jobs:
         with:
           key: ${{ matrix.target }}
 
-      - name: Install cross (для кросс-компиляции Linux)
-        if: runner.os == 'Linux'
+      - name: Install musl-tools
+        if: runner.os == 'Linux' && matrix.target == 'x86_64-unknown-linux-musl'
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+
+      - name: Install cross
+        if: matrix.use_cross
         run: cargo install cross --locked
 
-      - name: Build
-        run: |
-          if [[ "${{ runner.os }}" == "Linux" ]]; then
-            cross build --release --target ${{ matrix.target }}
-          else
-            cargo build --release --target ${{ matrix.target }}
-          fi
+      - name: Build (cross)
+        if: matrix.use_cross
+        shell: bash
+        run: cross build --release --target ${{ matrix.target }}
+
+      - name: Build (native)
+        if: !matrix.use_cross
+        shell: bash
+        run: cargo build --release --target ${{ matrix.target }}
 
       - name: Rename binary
+        shell: bash
         run: |
-          cp target/${{ matrix.target }}/release/${{ matrix.artifact }} ${{ matrix.rename }}
+          mkdir -p out
+          cp target/${{ matrix.target }}/release/${{ matrix.artifact }} out/${{ matrix.rename }}
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.rename }}
-          path: ${{ matrix.rename }}
+          path: out/${{ matrix.rename }}
 
   release:
     name: Create Release
@@ -99,15 +107,12 @@ jobs:
           merge-multiple: true
 
       - name: Create checksums
-        run: |
-          cd dist
-          sha256sum * > checksums.txt
+        run: cd dist && sha256sum * > checksums.txt
 
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
-          files: |
-            dist/*
+          files: dist/*
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
