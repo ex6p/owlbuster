@@ -110,7 +110,9 @@ download_release() {
     local tag=$(curl -s "https://api.github.com/repos/${REPO}/releases/latest" | grep '"tag_name"' | cut -d'"' -f4)
 
     if [[ -z "$tag" ]]; then
-        err "Could not fetch latest release"
+        warn "Could not fetch latest release (rate limit?), building from source..."
+        build_binary
+        return
     fi
 
     local asset=""
