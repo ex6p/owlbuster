@@ -4,7 +4,6 @@ use serde::Deserialize;
 use std::env;
 use std::fs;
 use std::path::PathBuf;
-use std::process::Command;
 
 const REPO: &str = "ex6p/owlbuster";
 const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -65,6 +64,7 @@ pub async fn install_update() -> Result<()> {
         .timeout(std::time::Duration::from_secs(60))
         .build()?;
 
+    // Get latest release info
     let url = format!("https://api.github.com/repos/{}/releases/latest", REPO);
     let resp = client.get(&url)
         .header("User-Agent", "owlbuster")
@@ -72,18 +72,27 @@ pub async fn install_update() -> Result<()> {
         .await?;
 
     if !resp.status().is_success() {
-        anyhow::bail!("Failed to fetch release info");
+        anyhow::bail!("Failed to fetch release info (rate limited?)");
     }
 
     let release: GitHubRelease = resp.json().await?;
+    let latest_version = release.tag_name.trim_start_matches('v').to_string();
     
-    // Find the Linux binary asset
-    let asset = release.assets.iter()
-        .find(|a| a.name.contains("x86_64") && a.name.contains("linux") && (a.name.ends_with(".tar.gz") || a.name.ends_with(".gz")))
-        .or_else(|| release.assets.iter().find(|a| a.name.contains("linux") && a.name.contains("x86_64")))
-        .ok_or_else(|| anyhow::anyhow!("No suitable binary asset found for Linux x86_64"))?;
+    if !version_gt(&latest_version, CURRENT_VERSION) {
+        println!("Already up to date (version {})", CURRENT_VERSION);
+        return Ok(());
+    }
 
-    println!("Downloading {}...", asset.name);
+    // Detect current platform
+    let (os, arch) = detect_platform();
+    let asset_name = format!("owlbuster-{}-{}", arch, os);
+    
+    let asset = release.assets.iter()
+        .find(|a| a.name == asset_name || a.name == format!("{}.exe", asset_name))
+        .or_else(|| release.assets.iter().find(|a| a.name.contains(&asset_name)))
+        .ok_or_else(|| anyhow::anyhow!("No binary found for {}-{}", arch, os))?;
+
+    println!("Downloading {} from {}...", asset.name, release.tag_name);
     
     let binary_data = client.get(&asset.browser_download_url)
         .header("User-Agent", "owlbuster")
@@ -99,28 +108,8 @@ pub async fn install_update() -> Result<()> {
     // Backup current binary
     fs::copy(&current_exe, &backup_path)?;
 
-    // Extract and replace
-    if asset.name.ends_with(".tar.gz") || asset.name.ends_with(".gz") {
-        use flate2::read::GzDecoder;
-        use tar::Archive;
-        use std::io::Cursor;
-
-        let cursor = Cursor::new(binary_data);
-        let decoder = GzDecoder::new(cursor);
-        let mut archive = Archive::new(decoder);
-        
-        for entry in archive.entries()? {
-            let mut entry = entry?;
-            let path = entry.path()?;
-            if path.file_name().map(|n| n == "owlbuster").unwrap_or(false) {
-                entry.unpack(&current_exe)?;
-                break;
-            }
-        }
-    } else {
-        // Direct binary
-        fs::write(&current_exe, binary_data)?;
-    }
+    // Write new binary directly (assets are raw binaries, not archives)
+    fs::write(&current_exe, binary_data)?;
 
     // Make executable
     #[cfg(unix)]
@@ -134,8 +123,21 @@ pub async fn install_update() -> Result<()> {
     // Remove backup on success
     let _ = fs::remove_file(backup_path);
 
-    println!("Updated to version {}", release.tag_name);
+    println!("Updated to version {}", latest_version);
     Ok(())
+}
+
+fn detect_platform() -> (&'static str, &'static str) {
+    let os = if cfg!(target_os = "linux") { "linux" }
+             else if cfg!(target_os = "macos") { "macos" }
+             else if cfg!(target_os = "windows") { "windows" }
+             else { "unknown" };
+    
+    let arch = if cfg!(target_arch = "x86_64") { "x86_64" }
+               else if cfg!(target_arch = "aarch64") { "aarch64" }
+               else { "unknown" };
+    
+    (os, arch)
 }
 
 pub fn show_update_warning(version: &str) {
