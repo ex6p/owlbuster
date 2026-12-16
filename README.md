@@ -32,6 +32,12 @@
 
 ## Installation
 
+### One-liner (auto-detects OS, installs Rust if needed, downloads prebuilt or builds)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/ex6p/owlbuster/master/install.sh | bash
+```
+
 ### From Source
 
 ```bash
