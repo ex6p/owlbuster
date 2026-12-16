@@ -14,85 +14,29 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Linux native (glibc)
+          # Linux native (works reliably)
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
             artifact: owlbuster
-            cross: false
           - os: ubuntu-latest
             target: aarch64-unknown-linux-gnu
             artifact: owlbuster
-            cross: false
-          - os: ubuntu-latest
-            target: armv7-unknown-linux-gnueabihf
-            artifact: owlbuster
-            cross: false
-          - os: ubuntu-latest
-            target: i686-unknown-linux-gnu
-            artifact: owlbuster
-            cross: false
-
-          # Linux (musl) - static, use cross
           - os: ubuntu-latest
             target: x86_64-unknown-linux-musl
             artifact: owlbuster
-            cross: true
-          - os: ubuntu-latest
-            target: aarch64-unknown-linux-musl
-            artifact: owlbuster
-            cross: true
-          - os: ubuntu-latest
-            target: armv7-unknown-linux-musleabihf
-            artifact: owlbuster
-            cross: true
-
-          # Android / Termux - use cross
-          - os: ubuntu-latest
-            target: aarch64-linux-android
-            artifact: owlbuster
-            cross: true
-          - os: ubuntu-latest
-            target: armv7-linux-androideabi
-            artifact: owlbuster
-            cross: true
-          - os: ubuntu-latest
-            target: i686-linux-android
-            artifact: owlbuster
-            cross: true
-          - os: ubuntu-latest
-            target: x86_64-linux-android
-            artifact: owlbuster
-            cross: true
 
           # macOS (native)
           - os: macos-latest
             target: x86_64-apple-darwin
             artifact: owlbuster
-            cross: false
           - os: macos-latest
             target: aarch64-apple-darwin
             artifact: owlbuster
-            cross: false
 
           # Windows (native MSVC)
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             artifact: owlbuster.exe
-            cross: false
-          - os: windows-latest
-            target: i686-pc-windows-msvc
-            artifact: owlbuster.exe
-            cross: false
-
-          # Windows (GNU) - cross from Linux
-          - os: ubuntu-latest
-            target: x86_64-pc-windows-gnu
-            artifact: owlbuster.exe
-            cross: true
-          - os: ubuntu-latest
-            target: i686-pc-windows-gnu
-            artifact: owlbuster.exe
-            cross: true
 
     steps:
       - uses: actions/checkout@v4
@@ -102,20 +46,13 @@ jobs:
         with:
           targets: ${{ matrix.target }}
 
-      - name: Install cross-compilation toolchains (Linux glibc)
-        if: runner.os == 'Linux' && matrix.cross == false && matrix.target != 'x86_64-unknown-linux-gnu'
+      - name: Install cross toolchains (for aarch64-linux-gnu, musl)
+        if: runner.os == 'Linux' && matrix.target != 'x86_64-unknown-linux-gnu'
         run: |
           sudo apt-get update && sudo apt-get install -y \
             gcc-aarch64-linux-gnu g++-aarch64-linux-gnu \
-            gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf \
-            gcc-i686-linux-gnu g++-i686-linux-gnu \
+            musl-tools \
             2>/dev/null || true
-
-      - name: Install cross (for musl, android, windows-gnu)
-        if: matrix.cross == true
-        run: |
-          cargo install cross --locked
-        shell: bash
 
       - name: Cache cargo
         uses: actions/cache@v4
@@ -127,20 +64,13 @@ jobs:
             target
           key: ${{ runner.os }}-cargo-${{ matrix.target }}-${{ hashFiles('**/Cargo.lock') }}
 
-      - name: Build (native)
-        if: matrix.cross == false
+      - name: Build
         run: cargo build --release --target ${{ matrix.target }}
         env:
           CC_aarch64_unknown_linux_gnu: aarch64-linux-gnu-gcc
           CXX_aarch64_unknown_linux_gnu: aarch64-linux-gnu-g++
-          CC_armv7_unknown_linux_gnueabihf: arm-linux-gnueabihf-gcc
-          CXX_armv7_unknown_linux_gnueabihf: arm-linux-gnueabihf-g++
-          CC_i686_unknown_linux_gnu: i686-linux-gnu-gcc
-          CXX_i686_unknown_linux_gnu: i686-linux-gnu-g++
-
-      - name: Build (cross)
-        if: matrix.cross == true
-        run: cross build --release --target ${{ matrix.target }}
+          CC_x86_64_unknown_linux_musl: x86_64-linux-musl-gcc
+          CXX_x86_64_unknown_linux_musl: x86_64-linux-musl-g++
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
