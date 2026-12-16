@@ -17,14 +17,14 @@
 
 ---
 
-## ✨ Features
+## Features
 
 | Feature | Description |
 |---------|-------------|
 | **4 Modes** | `dir` (HTTP), `dns` (subdomains), `vhost` (Host header), `fuzz` (FUZZ marker) |
 | **No auto-redirects** | Shows `Location` header as ` -> <url>` — you decide what to follow |
 | **Real scanned counter** | Atomic counter tracks actual HTTP requests sent |
-| **Colorized output** | Status codes (🟢 2xx, 🟡 3xx, 🔴 4xx, 🟣 5xx), URLs (🔵), redirects (🔵) |
+| **Colorized output** | Status codes (2xx green, 3xx yellow, 4xx red, 5xx magenta), URLs blue, redirects cyan |
 | **Clean URLs** | Strips default ports (`:443`/` :80`) automatically |
 | **Progress bar** | On stderr — shows `scanned \| found \| errors` in real-time |
 | **Auto-update** | Checks GitHub releases on every run, installs with `--up` |
@@ -32,7 +32,7 @@
 
 ---
 
-## 🚀 Installation
+## Installation
 
 ### From Source
 
@@ -47,15 +47,14 @@ cp target/release/owlbuster ~/.cargo/bin/
 
 Download from [GitHub Releases](https://github.com/ex6p/owlbuster/releases) — Linux x86_64, macOS, Windows.
 
-> [!TIP]
-> Add `~/.cargo/bin` to your PATH if not already:
+> **Tip:** Add `~/.cargo/bin` to your PATH if not already:
 > ```bash
 > export PATH="$HOME/.cargo/bin:$PATH"
 > ```
 
 ---
 
-## 📖 Usage
+## Usage
 
 ### Directory Enumeration
 
@@ -90,7 +89,7 @@ owlbuster update --install    # Install if available
 
 ---
 
-## 🎨 Output Example
+## Output Example
 
 ```
     ,_,
@@ -114,7 +113,7 @@ found: 3  scanned: 4754  time: 12.3s  errors: 0
 
 ---
 
-## 🎯 Flags Reference
+## Flags Reference
 
 ### Global Flags
 
@@ -146,34 +145,29 @@ found: 3  scanned: 4754  time: 12.3s  errors: 0
 
 ---
 
-## 💡 Pro Tips
+## Tips
 
-> [!TIP]
-> **Use `--blacklist` instead of `--status-codes`** when you want to see everything *except* certain codes (e.g., hide 404/400):
+> **Use `--blacklist` instead of `--status-codes`** to see everything except certain codes (e.g., hide 404/400):
 > ```bash
 > owlbuster dir -u https://target.com -w wordlist.txt --blacklist 404,400
 > ```
-
-> [!TIP]
+>
 > **Combine extensions with dir mode** for comprehensive coverage:
 > ```bash
 > owlbuster dir -u https://target.com -w wordlist.txt -e php,html,txt,js,json,xml
 > ```
-
-> [!TIP]
+>
 > **Use JSON output for automation**:
 > ```bash
 > owlbuster dir -u https://target.com -w wordlist.txt -f json -o results.json
 > jq '.results[] | select(.status == 200)' results.json
 > ```
-
-> [!TIP]
+>
 > **DNS mode: use `-Q all` for maximum coverage** — queries A, AAAA, and CNAME in parallel:
 > ```bash
 > owlbuster dns -d example.com -w subdomains.txt -Q all -t 100
 > ```
-
-> [!TIP]
+>
 > **Vhost mode: filter by response size** to ignore default pages:
 > ```bash
 > owlbuster vhost -u https://target.com -w subdomains.txt --blacklist 404 --size 1234
@@ -181,24 +175,18 @@ found: 3  scanned: 4754  time: 12.3s  errors: 0
 
 ---
 
-## ⚠️ Important Notes
+## Notes
 
-> [!WARNING]
 > **No auto-redirects by design** — owlbuster shows the `Location` header but doesn't follow it. This prevents infinite loops and lets you analyze redirect chains manually.
-
-> [!WARNING]
+>
 > **Rate limiting** — high thread counts (`-t 100+`) may trigger WAFs or get you blocked. Start conservative (`-t 20-30`) and increase gradually.
-
-> [!WARNING]
+>
 > **TLS verification** — `--insecure` / `-i` disables certificate validation. Only use against targets you own or have explicit permission to test.
-
-> [!NOTE]
+>
 > **Auto-update runs on every command** — a one-line warning appears if a newer version exists. Use `--up` to install immediately.
-
-> [!NOTE]
+>
 > **HTTP/1.1 only** — forces HTTP/1.1 (`http1_only()`) for nginx compatibility. HTTP/2 is not supported.
-
-> [!NOTE]
+>
 > **Progress bar on stderr** — pipe stdout to a file while keeping progress visible:
 > ```bash
 > owlbuster dir -u https://target.com -w wordlist.txt -o results.txt 2>&1 | tee progress.log
@@ -206,7 +194,7 @@ found: 3  scanned: 4754  time: 12.3s  errors: 0
 
 ---
 
-## 🔧 Build from Source
+## Build from Source
 
 ```bash
 cargo build --release
@@ -219,12 +207,12 @@ cargo build --release
 
 ---
 
-## 📄 License
+## License
 
 MIT License — see [LICENSE](LICENSE) for details.
 
 ---
 
 <p align="center">
-  Made with 🦉 by <a href="https://github.com/ex6p">ex6p</a>
+  Made by <a href="https://github.com/ex6p">ex6p</a>
 </p>
