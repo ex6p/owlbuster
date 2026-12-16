@@ -14,68 +14,85 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Linux (glibc)
+          # Linux native (glibc)
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
             artifact: owlbuster
+            cross: false
           - os: ubuntu-latest
             target: aarch64-unknown-linux-gnu
             artifact: owlbuster
+            cross: true
           - os: ubuntu-latest
             target: armv7-unknown-linux-gnueabihf
             artifact: owlbuster
+            cross: true
           - os: ubuntu-latest
             target: i686-unknown-linux-gnu
             artifact: owlbuster
+            cross: true
 
-          # Linux (musl) - static, works everywhere
+          # Linux (musl) - static
           - os: ubuntu-latest
             target: x86_64-unknown-linux-musl
             artifact: owlbuster
+            cross: true
           - os: ubuntu-latest
             target: aarch64-unknown-linux-musl
             artifact: owlbuster
+            cross: true
           - os: ubuntu-latest
             target: armv7-unknown-linux-musleabihf
             artifact: owlbuster
+            cross: true
 
           # Android / Termux
           - os: ubuntu-latest
             target: aarch64-linux-android
             artifact: owlbuster
+            cross: true
           - os: ubuntu-latest
             target: armv7-linux-androideabi
             artifact: owlbuster
+            cross: true
           - os: ubuntu-latest
             target: i686-linux-android
             artifact: owlbuster
+            cross: true
           - os: ubuntu-latest
             target: x86_64-linux-android
             artifact: owlbuster
+            cross: true
 
-          # macOS
+          # macOS (native on macOS runners)
           - os: macos-latest
             target: x86_64-apple-darwin
             artifact: owlbuster
+            cross: false
           - os: macos-latest
             target: aarch64-apple-darwin
             artifact: owlbuster
+            cross: false
 
-          # Windows (MSVC)
+          # Windows (native on Windows runners)
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             artifact: owlbuster.exe
+            cross: false
           - os: windows-latest
             target: i686-pc-windows-msvc
             artifact: owlbuster.exe
+            cross: false
 
-          # Windows (GNU)
+          # Windows (GNU) - cross from Linux
           - os: ubuntu-latest
             target: x86_64-pc-windows-gnu
             artifact: owlbuster.exe
+            cross: true
           - os: ubuntu-latest
             target: i686-pc-windows-gnu
             artifact: owlbuster.exe
+            cross: true
 
     steps:
       - uses: actions/checkout@v4
@@ -85,15 +102,9 @@ jobs:
         with:
           targets: ${{ matrix.target }}
 
-      - name: Install cross-compilation deps (Linux)
-        if: runner.os == 'Linux' && matrix.target != 'x86_64-unknown-linux-gnu'
-        run: |
-          sudo apt-get update && sudo apt-get install -y \
-            gcc-aarch64-linux-gnu g++-aarch64-linux-gnu \
-            gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf \
-            gcc-i686-linux-gnu g++-i686-linux-gnu \
-            musl-tools \
-            2>/dev/null || true
+      - name: Install cross
+        if: matrix.cross == true
+        run: cargo install cross --git https://github.com/cross-rs/cross --locked
 
       - name: Install Android NDK
         if: runner.os == 'Linux' && contains(matrix.target, 'android')
@@ -111,14 +122,15 @@ jobs:
             target
           key: ${{ runner.os }}-cargo-${{ matrix.target }}-${{ hashFiles('**/Cargo.lock') }}
 
-      - name: Build
+      - name: Build (native)
+        if: matrix.cross == false
         run: cargo build --release --target ${{ matrix.target }}
+
+      - name: Build (cross)
+        if: matrix.cross == true
+        run: cross build --release --target ${{ matrix.target }}
         env:
-          CC_aarch64_unknown_linux_gnu: aarch64-linux-gnu-gcc
-          CC_armv7_unknown_linux_gnueabihf: arm-linux-gnueabihf-gcc
-          CC_i686_unknown_linux_gnu: i686-linux-gnu-gcc
-          CC_aarch64_unknown_linux_musl: aarch64-linux-musl-gcc
-          CC_armv7_unknown_linux_musleabihf: arm-linux-musleabihf-gcc
+          NDK_HOME: ${{ env.NDK_HOME }}
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
