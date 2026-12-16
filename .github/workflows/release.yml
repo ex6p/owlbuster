@@ -14,29 +14,33 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Linux native (works reliably)
+          # Linux native (glibc)
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
             artifact: owlbuster
-          - os: ubuntu-latest
-            target: aarch64-unknown-linux-gnu
-            artifact: owlbuster
+            rename: owlbuster-x86_64-linux
+
+          # Linux static (musl)
           - os: ubuntu-latest
             target: x86_64-unknown-linux-musl
             artifact: owlbuster
+            rename: owlbuster-x86_64-linux-musl
 
           # macOS (native)
           - os: macos-latest
             target: x86_64-apple-darwin
             artifact: owlbuster
+            rename: owlbuster-x86_64-macos
           - os: macos-latest
             target: aarch64-apple-darwin
             artifact: owlbuster
+            rename: owlbuster-aarch64-macos
 
           # Windows (native MSVC)
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             artifact: owlbuster.exe
+            rename: owlbuster-x86_64-windows.exe
 
     steps:
       - uses: actions/checkout@v4
@@ -46,13 +50,9 @@ jobs:
         with:
           targets: ${{ matrix.target }}
 
-      - name: Install cross toolchains (for aarch64-linux-gnu, musl)
-        if: runner.os == 'Linux' && matrix.target != 'x86_64-unknown-linux-gnu'
-        run: |
-          sudo apt-get update && sudo apt-get install -y \
-            gcc-aarch64-linux-gnu g++-aarch64-linux-gnu \
-            musl-tools \
-            2>/dev/null || true
+      - name: Install musl tools
+        if: runner.os == 'Linux' && matrix.target == 'x86_64-unknown-linux-musl'
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
 
       - name: Cache cargo
         uses: actions/cache@v4
@@ -67,15 +67,13 @@ jobs:
       - name: Build
         run: cargo build --release --target ${{ matrix.target }}
         env:
-          CC_aarch64_unknown_linux_gnu: aarch64-linux-gnu-gcc
-          CXX_aarch64_unknown_linux_gnu: aarch64-linux-gnu-g++
           CC_x86_64_unknown_linux_musl: x86_64-linux-musl-gcc
           CXX_x86_64_unknown_linux_musl: x86_64-linux-musl-g++
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.artifact }}-${{ matrix.target }}
+          name: ${{ matrix.rename }}
           path: target/${{ matrix.target }}/release/${{ matrix.artifact }}
 
   release:
@@ -88,14 +86,6 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           path: dist
-
-      - name: Rename binaries
-        run: |
-          cd dist
-          for f in */owlbuster*; do
-            target=$(basename $(dirname $f))
-            mv "$f" "owlbuster-$target${f##*owlbuster}"
-          done
 
       - name: Create checksums
         run: |
