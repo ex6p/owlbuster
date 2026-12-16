@@ -22,17 +22,17 @@ jobs:
           - os: ubuntu-latest
             target: aarch64-unknown-linux-gnu
             artifact: owlbuster
-            cross: true
+            cross: false
           - os: ubuntu-latest
             target: armv7-unknown-linux-gnueabihf
             artifact: owlbuster
-            cross: true
+            cross: false
           - os: ubuntu-latest
             target: i686-unknown-linux-gnu
             artifact: owlbuster
-            cross: true
+            cross: false
 
-          # Linux (musl) - static
+          # Linux (musl) - static, use cross
           - os: ubuntu-latest
             target: x86_64-unknown-linux-musl
             artifact: owlbuster
@@ -46,7 +46,7 @@ jobs:
             artifact: owlbuster
             cross: true
 
-          # Android / Termux
+          # Android / Termux - use cross
           - os: ubuntu-latest
             target: aarch64-linux-android
             artifact: owlbuster
@@ -64,7 +64,7 @@ jobs:
             artifact: owlbuster
             cross: true
 
-          # macOS (native on macOS runners)
+          # macOS (native)
           - os: macos-latest
             target: x86_64-apple-darwin
             artifact: owlbuster
@@ -74,7 +74,7 @@ jobs:
             artifact: owlbuster
             cross: false
 
-          # Windows (native on Windows runners)
+          # Windows (native MSVC)
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             artifact: owlbuster.exe
@@ -102,15 +102,20 @@ jobs:
         with:
           targets: ${{ matrix.target }}
 
-      - name: Install cross
-        if: matrix.cross == true
-        run: cargo install cross --git https://github.com/cross-rs/cross --locked
-
-      - name: Install Android NDK
-        if: runner.os == 'Linux' && contains(matrix.target, 'android')
+      - name: Install cross-compilation toolchains (Linux glibc)
+        if: runner.os == 'Linux' && matrix.cross == false && matrix.target != 'x86_64-unknown-linux-gnu'
         run: |
-          echo "y" | ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager "ndk;27.0.12077973" 2>/dev/null || true
-          echo "NDK_HOME=${ANDROID_HOME}/ndk/27.0.12077973" >> $GITHUB_ENV
+          sudo apt-get update && sudo apt-get install -y \
+            gcc-aarch64-linux-gnu g++-aarch64-linux-gnu \
+            gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf \
+            gcc-i686-linux-gnu g++-i686-linux-gnu \
+            2>/dev/null || true
+
+      - name: Install cross (for musl, android, windows-gnu)
+        if: matrix.cross == true
+        run: |
+          cargo install cross --locked
+        shell: bash
 
       - name: Cache cargo
         uses: actions/cache@v4
@@ -125,12 +130,17 @@ jobs:
       - name: Build (native)
         if: matrix.cross == false
         run: cargo build --release --target ${{ matrix.target }}
+        env:
+          CC_aarch64_unknown_linux_gnu: aarch64-linux-gnu-gcc
+          CXX_aarch64_unknown_linux_gnu: aarch64-linux-gnu-g++
+          CC_armv7_unknown_linux_gnueabihf: arm-linux-gnueabihf-gcc
+          CXX_armv7_unknown_linux_gnueabihf: arm-linux-gnueabihf-g++
+          CC_i686_unknown_linux_gnu: i686-linux-gnu-gcc
+          CXX_i686_unknown_linux_gnu: i686-linux-gnu-g++
 
       - name: Build (cross)
         if: matrix.cross == true
         run: cross build --release --target ${{ matrix.target }}
-        env:
-          NDK_HOME: ${{ env.NDK_HOME }}
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
